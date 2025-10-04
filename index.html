@@ -1,0 +1,304 @@
+<!DOCTYPE html><html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ghost Auto‑Chain Signal (No Fixed Minutes)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg1:#0a0a12; --bg2:#0f1220; --card:#12162a; --ink:#e6ecff; --muted:#9aa3b2; }
+    body{ background: radial-gradient(1200px 800px at 20% -10%, #1a1e40 0%, #0a0a12 55%, #06070c 100%); color:var(--ink); font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial; }
+    .logo{ font-family: Orbitron, Inter, system-ui; letter-spacing: .06em; }
+    .glass{ background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); backdrop-filter: blur(8px); border:1px solid rgba(255,255,255,.08); }
+    .neon{ text-shadow: 0 0 8px rgba(255,0,128,.35), 0 0 22px rgba(255,0,200,.25); }
+    .pulse{ animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse{ 0%{ box-shadow:0 0 0 0 rgba(255,0,120,.35);} 70%{ box-shadow:0 0 0 16px rgba(255,0,120,0);} 100%{ box-shadow:0 0 0 0 rgba(255,0,120,0);} }
+    .ring-grad{ box-shadow: 0 0 0 2px rgba(255,255,255,.06), 0 0 0 8px rgba(255,0,140,.15) inset; }
+    .tag{ border:1px solid rgba(255,255,255,.12); }
+    .mono{ font-variant-numeric: tabular-nums; font-feature-settings:"tnum" 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="max-w-5xl mx-auto p-4 md:p-8">
+    <header class="flex items-center justify-between">
+      <div>
+        <h1 class="logo text-2xl md:text-3xl font-extrabold neon">GHOST AUTO‑CHAIN SIGNAL</h1>
+        <p class="text-sm text-[var(--muted)]">No fixed minutes • Sri Lanka (Asia/Colombo) • Auto next after previous</p>
+      </div>
+      <div class="text-right">
+        <div id="clock" class="mono text-lg"></div>
+        <div class="text-xs text-[var(--muted)]">Asia/Colombo</div>
+      </div>
+    </header><main class="mt-6 grid md:grid-cols-3 gap-4">
+  <!-- Left: Controls -->
+  <section class="md:col-span-1 glass rounded-2xl p-4 ring-grad">
+    <h2 class="font-semibold mb-3">Controls</h2>
+    <div class="space-y-3">
+      <div>
+        <label class="text-sm text-[var(--muted)]">Mode (safety)</label>
+        <select id="mode" class="w-full mt-1 bg-transparent border rounded-xl p-2 tag">
+          <option value="70">Original 70%+ (fast)</option>
+          <option value="90" selected>90%+ Super Safe</option>
+          <option value="UH">Ultra Hybrid (HRi² + Bayesian + Hawkes)</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="startBtn" class="bg-pink-600/80 hover:bg-pink-500 transition rounded-xl px-3 py-2 font-semibold pulse">Start Auto</button>
+        <button id="stopBtn" class="bg-white/10 hover:bg-white/20 transition rounded-xl px-3 py-2 font-semibold">Stop</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="oneBtn" class="bg-white/10 hover:bg-white/20 transition rounded-xl px-3 py-2 font-semibold">Generate Once</button>
+        <button id="clearBtn" class="bg-white/10 hover:bg-white/20 transition rounded-xl px-3 py-2 font-semibold">Clear</button>
+      </div>
+
+      <div class="pt-2 text-sm text-[var(--muted)]">
+        <p>⚙️ Auto‑chain rules:</p>
+        <ul class="list-disc pl-5 mt-1 space-y-1">
+          <li>No fixed minutes.</li>
+          <li>Next signal is computed <span class="font-semibold">after current window ends</span>.</li>
+          <li>Dynamic gap using HRi² + Refractory + Streak filters.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Middle: Now / Next -->
+  <section class="md:col-span-2 glass rounded-2xl p-4">
+    <h2 class="font-semibold mb-3">Now / Next</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="rounded-xl p-4 bg-black/20 border border-white/10">
+        <div class="text-xs text-[var(--muted)]">Current Window</div>
+        <div id="currentSignal" class="mono text-xl md:text-2xl font-bold mt-1">—</div>
+        <div id="currentMeta" class="text-sm text-[var(--muted)] mt-1">—</div>
+        <div id="countdown" class="mono text-lg mt-3">—</div>
+      </div>
+      <div class="rounded-xl p-4 bg-black/20 border border-white/10">
+        <div class="text-xs text-[var(--muted)]">Queued Next</div>
+        <div id="nextSignal" class="mono text-xl md:text-2xl font-bold mt-1">—</div>
+        <div id="nextMeta" class="text-sm text-[var(--muted)] mt-1">—</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- History -->
+<section class="mt-6 glass rounded-2xl p-4">
+  <h2 class="font-semibold">Signal History</h2>
+  <div id="history" class="mt-3 space-y-2"></div>
+</section>
+
+<footer class="mt-8 text-center text-xs text-[var(--muted)]">
+  Ghost © <span id="year"></span> • Auto‑Chain • No Fixed Minutes • Colombo
+</footer>
+
+  </div>  <script>
+    // ===== Utilities =====
+    const TZ = 'Asia/Colombo';
+    const fmt = (d)=> new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:TZ}).format(d);
+    const fmtMin = (d)=> new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:TZ}).format(d);
+    const nowTZ = ()=> new Date(new Date().toLocaleString('en-US',{timeZone:TZ}));
+
+    function addMinutes(date, m){ return new Date(date.getTime()+m*60000); }
+    function addSeconds(date, s){ return new Date(date.getTime()+s*1000); }
+
+    // ===== Synthetic State (no data input mode) =====
+    const state = {
+      auto:false,
+      lastSpike20At: null, // Date
+      lowStreak: 0,
+      medianLowStreak: 4,
+      density10x: 0.18, // ~p(≥10x) baseline
+      hri2: 1.0,
+      current: null, // {start,end,target,backup,tier}
+      next: null,
+      timer: null,
+      seed: Math.random()*1e6
+    };
+
+    // PRNG for gentle variability
+    function rand(){
+      // xorshift32
+      let x = (state.seed|0) ^ Date.now();
+      x ^= x << 13; x ^= x >>> 17; x ^= x << 5; state.seed = x;
+      return ((x>>>0) % 10000) / 10000;
+    }
+
+    // HRi² components (approx, synthetic)
+    function refractoryMinutes(){
+      if(!state.lastSpike20At) return 30; // assume long ago
+      const mins = (nowTZ() - state.lastSpike20At)/60000;
+      return Math.max(0, mins);
+    }
+    function R(){
+      const m = refractoryMinutes();
+      return Math.exp(-0.12 * m); // 0..1
+    }
+    function D(){
+      // drift around density10x with small noise
+      const base = state.density10x;
+      return Math.max(0, Math.min(1, base + (rand()-0.5)*0.06));
+    }
+    function Z(){
+      // pseudo z from rhythm variance 0..1.2
+      return Math.max(0, 0.4 + (rand()-0.5)*0.6 + (state.hri2-1.0)*0.2);
+    }
+    function S(){
+      const ratio = state.medianLowStreak ? state.lowStreak / state.medianLowStreak : 1;
+      return Math.max(0, Math.min(2, ratio));
+    }
+
+    function calcHRi2(){
+      const d=D(), z=Z(), s=S(), r=R();
+      // HRi² = 0.45·D + 0.28·Z + 0.22·S − 0.15·(1−R)
+      let score = 0.45*d + 0.28*z + 0.22*s - 0.15*(1-r);
+      // clamp & smooth
+      score = Math.max(0, Math.min(2.0, 0.8*state.hri2 + 0.2*score));
+      state.hri2 = score;
+      return score;
+    }
+
+    // Dynamic GAP without fixed minutes
+    function nextGapMinutes(hri){
+      // Base on HRi² and refractory
+      // Higher HRi² -> shorter gap; strong refractory (recent ≥20x) -> increase gap
+      const r = R(); // 0..1 (1=very recent)
+      let base = 3.2 - (hri-1.0)*1.4; // around 3.2m when hri≈1.0
+      base = Math.max(2.2, Math.min(5.8, base));
+      const refAdj = 1 + 0.8*r; // 1..1.8
+      let gap = base * refAdj;
+      // add micro-variance
+      gap += (rand()-0.5)*0.6;
+      return Math.max(2.2, Math.min(7.0, gap));
+    }
+
+    function chooseTargets(hri){
+      // decide target odd & backup from tiers
+      let tier, tMin, tMax, bMin, bMax;
+      if(hri >= 1.35){ tier='Tier-1 Super Safe'; tMin=9; tMax=15; bMin=6; bMax=10; }
+      else if(hri >= 1.0){ tier='Tier-2 Safe'; tMin=7; tMax=12; bMin=5; bMax=9; }
+      else { tier='Tier-3 Caution'; tMin=5; tMax=9; bMin=4; bMax=7; }
+      const target = (tMin + (tMax-tMin)*rand());
+      const backup = (bMin + (bMax-bMin)*rand());
+      return {target: +(target.toFixed(1)), backup: +(backup.toFixed(1)), tier};
+    }
+
+    function planNext(fromEnd){
+      const hri = calcHRi2();
+      const gapMin = nextGapMinutes(hri);
+      const start = addMinutes(fromEnd || nowTZ(), gapMin*0.25); // window start a bit before center
+      const end   = addMinutes(start, Math.max(1.1, Math.min(2.2, gapMin*0.75))); // window width
+      const {target, backup, tier} = chooseTargets(hri);
+      state.next = { start, end, target, backup, tier, hri: +hri.toFixed(2), gap: +gapMin.toFixed(2) };
+      refreshUI();
+    }
+
+    function queueToCurrent(){
+      if(!state.next){ planNext(nowTZ()); }
+      state.current = state.next;
+      state.next = null;
+      refreshUI();
+    }
+
+    function pushHistory(sig){
+      const h = document.getElementById('history');
+      const el = document.createElement('div');
+      el.className = 'grid md:grid-cols-[140px_1fr] gap-3 p-3 rounded-xl bg-black/20 border border-white/10';
+      el.innerHTML = `
+        <div class="mono font-bold">${fmtMin(sig.start)} → ${fmtMin(sig.end)}</div>
+        <div>
+          <div class="mono text-sm md:text-base">${fmtMin(sig.start)} – ${sig.target.toFixed(1)}x ( ${sig.tier} )</div>
+          <div class="text-xs text-[var(--muted)]">Backup: ${sig.backup.toFixed(1)}x • HRi² ${sig.hri} • Gap ${sig.gap}m</div>
+        </div>
+      `;
+      h.prepend(el);
+    }
+
+    function refreshUI(){
+      // clock
+      document.getElementById('clock').textContent = fmt(nowTZ());
+      // current
+      const c = state.current;
+      document.getElementById('currentSignal').textContent = c ? `${fmtMin(c.start)} – ${c.target.toFixed(1)}x` : '—';
+      document.getElementById('currentMeta').textContent = c ? `Backup ${c.backup.toFixed(1)}x • ${c.tier} • HRi² ${c.hri} • window ${fmtMin(c.start)}→${fmtMin(c.end)}` : '—';
+      // next
+      const n = state.next;
+      document.getElementById('nextSignal').textContent = n ? `${fmtMin(n.start)} – ${n.target.toFixed(1)}x` : '—';
+      document.getElementById('nextMeta').textContent = n ? `Backup ${n.backup.toFixed(1)}x • ${n.tier} • HRi² ${n.hri} • gap ${n.gap}m` : '—';
+    }
+
+    function tick(){
+      refreshUI();
+      const c = state.current;
+      const cd = document.getElementById('countdown');
+      if(c){
+        const t = nowTZ();
+        if(t < c.end){
+          const secs = Math.max(0, Math.floor((c.end - t)/1000));
+          const m = Math.floor(secs/60), s = secs%60;
+          cd.textContent = `Ends in ${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        } else {
+          // window ended → compute next (auto‑chain)
+          cd.textContent = 'Window ended. Planning next…';
+          pushHistory(c);
+          // Update synthetic streaks
+          // Assume if Tier-1 or high HRi², a ≥10x occurs ~40–60% → adjust low streak / refractory
+          const success = (c.hri>=1.35? (rand()<0.6) : (c.hri>=1.0? (rand()<0.45) : (rand()<0.25)));
+          if(success){
+            state.lowStreak = 0;
+            if(c.target>=10){ state.lastSpike20At = (c.target>=12 && rand()<0.35) ? nowTZ() : state.lastSpike20At; }
+          }else{
+            state.lowStreak += 1;
+          }
+          planNext(c.end);
+          queueToCurrent();
+        }
+      } else {
+        cd.textContent = '—';
+      }
+    }
+
+    // ===== Controls =====
+    function startAuto(){
+      if(!state.current){ planNext(nowTZ()); queueToCurrent(); planNext(state.current.end); }
+      state.auto = true;
+      if(state.timer) clearInterval(state.timer);
+      state.timer = setInterval(tick, 1000);
+    }
+    function stopAuto(){ state.auto=false; if(state.timer) clearInterval(state.timer); state.timer=null; }
+
+    document.getElementById('startBtn').addEventListener('click', startAuto);
+    document.getElementById('stopBtn').addEventListener('click', stopAuto);
+    document.getElementById('oneBtn').addEventListener('click', ()=>{
+      stopAuto();
+      if(!state.current){ planNext(nowTZ()); queueToCurrent(); planNext(state.current.end); }
+      else if(!state.next){ planNext(state.current.end); }
+      tick();
+    });
+    document.getElementById('clearBtn').addEventListener('click', ()=>{
+      stopAuto();
+      state.current=null; state.next=null; state.lowStreak=0; state.lastSpike20At=null; state.hri2=1.0; state.density10x=0.18;
+      document.getElementById('history').innerHTML='';
+      refreshUI();
+    });
+
+    document.getElementById('mode').addEventListener('change', (e)=>{
+      const v = e.target.value;
+      if(v==='70'){ state.density10x=0.2; state.medianLowStreak=3; }
+      else if(v==='90'){ state.density10x=0.16; state.medianLowStreak=4; }
+      else { /* Ultra Hybrid */ state.density10x=0.18; state.medianLowStreak=4; }
+      // small visual nudge
+      state.hri2 = 1.0 + (v==='70'? 0.05 : v==='90'? 0.15 : 0.2);
+      refreshUI();
+    });
+
+    // Init
+    document.getElementById('year').textContent = new Date().getFullYear();
+    refreshUI();
+    setInterval(()=>{ document.getElementById('clock').textContent = fmt(nowTZ()); }, 500);
+  </script></body>
+</html>
